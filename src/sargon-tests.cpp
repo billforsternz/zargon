@@ -1076,20 +1076,6 @@ static TEST extra_tests2[]=
     }
 };
 
-// Not yet
-static TEST wikipedia_test[] =
-{
-    // Code explanation example (fork winning rook beats simple capture of bishop)
-    //  This example used in the worked example in 'How Sargon Works'
-    {
-        "8/8/k4rpr/4N1p1/5p1p/3b4/PP6/K7 w - - 0 1",
-        4,
-        "e5g4",
-        -775,
-        "Ng4 Rh7"
-    }
-};
-
 // Guided (allow a subset of moves) tests
 //=======================================
 
@@ -1264,9 +1250,6 @@ bool sargon_undocumented_dev_test()
     #endif
 
     #ifdef DEBUG_WIKIPEDIA_EXECUTION
-    #if 0
-    ok = ok && sargon_position_test_array( wikipedia_test, 1, true );
-    #else
     cp.Forsyth("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR W - - 0 2");    // Note no castling to prevent double moves, move number is 2 not 1 to avoid book moves
     callback_start_position_register( cp );
     z.PLYMAX = 4;
@@ -1277,7 +1260,6 @@ bool sargon_undocumented_dev_test()
     terse = sargon_export_best_move();
     printf( "Best move = %s\n", terse.c_str() );
     ok = ok && (terse == "b1c3");
-    #endif
     #endif
     return ok;
 }

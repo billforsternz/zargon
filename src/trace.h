@@ -8,8 +8,8 @@
 #include "thc.h"
 
 // Some different use/testing scenarios (pick one only)
-#define SCENARIO_PRODUCTION
-// #define SCENARIO_BASIC_DEBUGGING
+// #define SCENARIO_PRODUCTION
+#define SCENARIO_BASIC_DEBUGGING
 // #define SCENARIO_SINGLE_STEPPING
 
 // Most testing doesn't need special conditional compilation, but
