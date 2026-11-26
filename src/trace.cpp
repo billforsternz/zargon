@@ -287,7 +287,7 @@ void trace_score_updated( uint8_t score_bigger_is_better )
 {
     std::string node = show_node();
     score_table_entry[z.NPLY] = node;
-    tracef("SCORE updated, score_bigger_is_better=%u\n", score_bigger_is_better );
+    tracef("SCORE updated, score_bigger_is_better=%s\n", score_txt(score_bigger_is_better).c_str() );
 }
 
 void trace_alpha_beta( uint8_t score_smaller_is_better, uint8_t table_bigger_is_better )
@@ -312,8 +312,8 @@ void trace_alpha_beta( uint8_t score_smaller_is_better, uint8_t table_bigger_is_
         }
         else
         {
-            tracef( "%s %s Alpha-beta cutoff, score_smaller_is_better<=ply above: %s (score_smaller_is_better=%u, %s is ply above=%u)\n",
-                refutes, previous_moves, yes_no, score_smaller_is_better, above, table_bigger_is_better );
+            tracef( "%s %s Alpha-beta cutoff, score_smaller_is_better<=ply above: %s (score_smaller_is_better=%s, %s is ply above=%s)\n",
+                refutes, previous_moves, yes_no, score_txt(score_smaller_is_better).c_str(), above, score_txt(table_bigger_is_better).c_str() );
         }
     }
 }
@@ -359,6 +359,15 @@ std::string to_algebraic( int sq )
     return ret;
 }
 
+std::string score_txt(int val)
+{
+    #ifdef DEBUG_WIKIPEDIA_EXECUTION
+    return val==0 ? "-" : util::sprintf( "%.1f", (val-128)/8.0 );            
+    #else
+    return util::sprintf( "%u", val );            
+    #endif
+}
+
 std::string show_ply_chains( bool show_score )
 {
     std::string s;
@@ -366,7 +375,7 @@ std::string show_ply_chains( bool show_score )
     thc::Move mv;
     for( int idx=1; idx<=z.NPLY; idx++ )
     {
-        s += util::sprintf( "%d%s: [%u] ", idx, idx<z.PLYMAX? "" :"u", z.SCORE[idx] );
+        s += util::sprintf( "%d%s: [%s] ", idx, idx<z.PLYMAX? "" :"u", score_txt(z.SCORE[idx]).c_str() );
 
         // All moves for this ply are in adjacent memory, with boundaries
         //  of this section of memory stored in array PLYIX_nxt[]
@@ -445,7 +454,11 @@ std::string show_ply_chains( bool show_score )
             // Show the score as well
             bool show = show_score && !illegal_move;
             if( show )
-                s += util::sprintf( "(%d)", ml->val );
+            {
+                s += '(';
+                s += score_txt(ml->val);
+                s += ')';
+            }
             ml = ml->link_ptr;
         }
         s += "\n";
@@ -609,9 +622,8 @@ void callback_genmov()
     thc::ChessPosition cp;
     sargon_export_position(cp);
     std::string s = cp.ToDebugStr();
-    printf( "GENMOV() call %d, NPLY=%d%s\n", ++nbr_calls, z.NPLY, s.c_str() );
-    if( guide_moves.size() != 0 )
-        return;        
+    ++nbr_calls;
+    //printf( "GENMOV() call %d, NPLY=%d%s\n", nbr_calls, z.NPLY, s.c_str() );
     bool in_range = wikipedia_string_nbr < wikipedia_nbr_strings;
     uint8_t nply= z.NPLY+1;
     const char *guide = in_range ? wikipedia_tree[wikipedia_string_nbr] : 0;
@@ -628,7 +640,7 @@ void callback_genmov()
         admove_limit = (int)strlen(guide+2) - nbr_pruned;     // eg "74@5" -> 3. '5' is pruned but the move must be generated
         if( nply < 4 )
             wikipedia_string_nbr++;
-        printf( "GENMOV() %d moves please!\n", admove_limit );
+        //printf( "GENMOV() %d moves please!\n", admove_limit );
     }
     else
     {
@@ -645,15 +657,14 @@ uint8_t callback_points( bool &early_exit )
     early_exit = false;
     if( z.NPLY == 0 )   // single call to POINTS() at ply 0
         return 0;   // Normal processing
-    if( guide_moves.size() != 0 )
-        return 0;   // Normal processing     
     early_exit = true;
     uint8_t ret_val=0;
     static int nbr_calls;
     thc::ChessPosition cp;
     sargon_export_position(cp);
     std::string s = cp.ToDebugStr();
-    printf( "POINTS() call %d, NPLY=%d%s\n", ++nbr_calls, z.NPLY, s.c_str() );
+    ++nbr_calls;
+    // printf( "POINTS() call %d, NPLY=%d%s\n", nbr_calls, z.NPLY, s.c_str() );
     bool in_range = wikipedia_string_nbr < wikipedia_nbr_strings;
     const char *guide = in_range ? wikipedia_tree[wikipedia_string_nbr] : 0;
     if( z.NPLY < 4 )
@@ -661,7 +672,7 @@ uint8_t callback_points( bool &early_exit )
         int score = 0;
         unsigned int val = sargon_import_value( 1.0 * score );
         ret_val = (uint8_t)val;
-        printf( "POINTS() injected placeholder %d,%f\n", val, score*1.0 );
+        // printf( "POINTS() injected placeholder %d,%f\n", val, score*1.0 );
     }
     else if( guide && *guide=='4' && wikipedia_string_offset < strlen(guide) )
     {
@@ -676,7 +687,7 @@ uint8_t callback_points( bool &early_exit )
             wikipedia_string_offset=2;
             wikipedia_string_nbr++;
         }
-        printf( "POINTS() injected %d,%f\n", val, score*1.0 );
+        // printf( "POINTS() injected %d,%f\n", val, score*1.0 );
     }
     else
     {

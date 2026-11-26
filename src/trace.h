@@ -9,15 +9,15 @@
 
 // Some different use/testing scenarios (pick one only)
 #define SCENARIO_PRODUCTION
-//#define SCENARIO_BASIC_DEBUGGING
-//#define SCENARIO_SINGLE_STEPPING
+// #define SCENARIO_BASIC_DEBUGGING
+// #define SCENARIO_SINGLE_STEPPING
 
 // Most testing doesn't need special conditional compilation, but
 //  we do have the following (pick zero or more, but only one of
 //  DEBUG_GUIDED_EXECUTION and DEBUG_WIKIPEDIA_EXECUTION)
 //#define DEBUG_FUNC_LOG                // Log Sargon function entry and exit
 //#define DEBUG_GUIDED_EXECUTION        // Guided examples with limited number of moves
-//#define DEBUG_WIKIPEDIA_EXECUTION     // Wikipedia alpha-beta example
+#define DEBUG_WIKIPEDIA_EXECUTION     // Wikipedia alpha-beta example
 
 // Determine whether execution is altered
 #define DEBUG_NORMAL_EXECUTION          // Unaltered Sargon core
@@ -137,5 +137,6 @@ bool callback_restart_test();
 
 // Very useful tracing function!
 std::string show_ply_chains( bool show_score=false );
+std::string score_txt(int val);
 
 #endif  // TRACE_H_INCLUDED

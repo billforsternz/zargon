@@ -2657,7 +2657,7 @@ void FNDMOV()
 
                 // Update score
                 z.SCORE[z.NPLY+1] = z.SCORE[z.NPLY-1];
-                tracef( "Descending, initialise ply %d score with ply %d score %u\n", z.NPLY+1, z.NPLY-1, z.SCORE[z.NPLY-1] );
+                tracef( "Descending, initialise ply %d score with ply %d score %s\n", z.NPLY+1, z.NPLY-1, score_txt(z.SCORE[z.NPLY-1]).c_str() );
 
                 // Generate moves at next ply
                 z.MATEF = true;                 // assume mate unless legal move found
@@ -2703,7 +2703,7 @@ void FNDMOV()
             // Restore board position
             UNMOVE();
             score_smaller_is_better = points;             // get value of move
-            tracef( "Leaf node, score_smaller_is_better=%u\n", score_smaller_is_better );
+            tracef( "Leaf node, score_smaller_is_better=%s\n", score_txt(score_smaller_is_better).c_str() );
             z.MATEF = false;            // it's not mate
         }
 
@@ -2805,8 +2805,11 @@ void FNDMOV()
 
         // Flip score (twos complement)
         score_bigger_is_better = (score_smaller_is_better^0xff)+1;
-        tracef( "is the best move if score_bigger_is_better > ply score: %s (score_smaller_is_better=%u, score_bigger_is_better=%u, ply score=%u)\n",
-                      (score_bigger_is_better > z.SCORE[z.NPLY])?"YES":"NO", (score_bigger_is_better^0xff)+1, score_bigger_is_better, z.SCORE[z.NPLY] );
+        tracef( "is the best move if score_bigger_is_better > ply score: %s (score_smaller_is_better=%s, score_bigger_is_better=%s, ply score=%s)\n",
+                      (score_bigger_is_better > z.SCORE[z.NPLY])?"YES":"NO",
+                      score_txt( (score_bigger_is_better^0xff)+1 ).c_str(),
+                      score_txt( score_bigger_is_better ).c_str(),
+                      score_txt( z.SCORE[z.NPLY] ).c_str() );
 
         // Is this the best reply to date?
         bool score_greater = (z.SCORE[z.NPLY] < score_bigger_is_better);
