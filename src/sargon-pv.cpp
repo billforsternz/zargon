@@ -319,8 +319,17 @@ PV sargon_pv_get()
 
     Conclusion: Leave SIMPLER_CENTIPAWNS_CALCULATION
     undefined for now.
+
+    BUT, for Wikipedia alpha-beta example test, use
+    SIMPLER_CENTIPAWNS_CALCULATION to avoid an extra
+    POINTS() call at the end (for sargon_pv_get()
+    that our meddling is not set up to support
+
 */
 
+#ifdef DEBUG_WIKIPEDIA_EXECUTION
+    #define SIMPLER_CENTIPAWNS_CALCULATION
+#endif
 #ifdef SIMPLER_CENTIPAWNS_CALCULATION
         points = (int)z.SCORE[1];   // unsigned bigger is better for the side that played first
         points -= 128;              // signed bigger is better for the side that played first

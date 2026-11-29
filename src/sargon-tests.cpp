@@ -1076,6 +1076,45 @@ static TEST extra_tests2[]=
     }
 };
 
+// Wikipedia Alpha-Beta example test
+//==================================
+/*
+                             SCORE                                           MOVES
+
+ 0 MAX->                       6                                          (Nc3 is best)
+                             _/|\_                                           _/|\_
+                         ___/  |  \___                                   ___/  |  \___
+                    ____/      |      \____                         ____/      |      \____
+                   /           |           \                       /           |           \
+ 1 MIN->          3            6            5                    Na3          Nc3          Nf3
+                 / \           |\          /#                    / \           |\          /#
+                /   \          | \        / #                   /   \          | \        / #
+ 2 MAX->       5     3         6  7      5  8                 a6    a5        a6 a5     a6  a5
+              / \     \       / \  \     |  ##                / \     \       / \  \     |  ##
+             /   \     \     /   \  \    |  # #              /   \     \     /   \  \    |  # #
+ 3 MIN->    5     4     3   6     6  7   5  8  6           Rb1   Nf3   Rb1 Rb1  Nf3 Rb1 Na3 Na3 Nc3
+           /|    /|#    |   |    /#  |   |  ##  #          /|    /|#    |   |    /#  |   |  ##  #
+          / |   / | #   |   |   / #  |   |  # #  #        / |   / | #   |   |   / #  |   |  # #  #
+ 4       5  6  7  4  5  3   6  6  9  7   5  9  8  6     a5 b6 a5 b6 b5 a6  a5 a5 b6 a6  a5  a6 b6 a6
+
+*/
+#ifdef DEBUG_WIKIPEDIA_EXECUTION
+static TEST wikipedia_test[] =
+{
+    {
+        // Just use the opening position and the first moves generated
+        //  as a substrate to build the example. Note no castling to
+        //  prevent double moves and move number is 2 not 1 to avoid
+        //  book moves
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR W - - 0 2",
+        4,
+        "b1c3",
+        600,
+        "Nc3 a6 Rb1 a5"
+    }
+};
+#endif
+
 // Guided (allow a subset of moves) tests
 //=======================================
 
@@ -1243,6 +1282,7 @@ bool sargon_undocumented_dev_test()
     #endif
 
     #ifdef DEBUG_GUIDED_EXECUTION
+    printf( "Guided exectution tests\n" );
     ok = ok && sargon_guided_test( &philidor_guided_move_test, philidor_guided_move_test_moves, 1, 1, true );
     ok = ok && sargon_guided_test( &ply4_guided_move_test, ply4_guided_move_test_moves, 1, 1, true );
     ok = ok && sargon_guided_test( &knight_fork_guided_move_test, knight_fork_guided_move_test_moves, 1, 1, true );
@@ -1250,16 +1290,8 @@ bool sargon_undocumented_dev_test()
     #endif
 
     #ifdef DEBUG_WIKIPEDIA_EXECUTION
-    cp.Forsyth("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR W - - 0 2");    // Note no castling to prevent double moves, move number is 2 not 1 to avoid book moves
-    callback_start_position_register( cp );
-    z.PLYMAX = 4;
-    sargon_import_position( cp, true );
-    sargon_pv_clear( cp );
-    z.KOLOR = z.COLOR;  // Set KOLOR (Sargon's colour) to COLOR (side to move)
-    CPTRMV();
-    terse = sargon_export_best_move();
-    printf( "Best move = %s\n", terse.c_str() );
-    ok = ok && (terse == "b1c3");
+    printf( "Wikipedia Alpha-Beta example test\n" );
+    ok = ok && sargon_position_test_array( wikipedia_test, 1, true );
     #endif
     return ok;
 }
