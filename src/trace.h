@@ -10,7 +10,7 @@
 // Some different use/testing scenarios (pick one only)
 // #define SCENARIO_PRODUCTION
 // #define SCENARIO_BASIC_DEBUGGING
-// #define SCENARIO_SINGLE_STEPPING
+#define SCENARIO_SINGLE_STEPPING
 
 // Most testing doesn't need special conditional compilation, but
 //  we do have the following (pick zero or more, but only one of

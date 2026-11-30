@@ -99,7 +99,7 @@ void function_in_out::log( FUNC_ENUM fe, bool in, bool insist )
 
 static int admove_count = 0;
 static int admove_limit = 2;
-
+static bool gbl_show_centipawns = false;
 static std::vector<std::string> guide_moves;
 
 void callback_start_position_register( const thc::ChessPosition &cp )
@@ -134,124 +134,138 @@ bool callback_restart_test()
 #ifdef DEBUG_KEEP_TRACEF
 void tracef( const char *fmt, ... )
 {
-    static bool suppress_output;
-    static unsigned long debug_count;
-    #ifdef DEBUG_SINGLE_STEP
-    static bool free_run=false;
-    #else
-    static bool free_run=true;
-    #endif
-    if( suppress_output && free_run )
+    bool keep_going = true; // menu item toggle forces a repeat
+    while( keep_going )
     {
-        if( tracef_count == debug_count )
+        keep_going = false; // all except menu item toggle
+        static bool suppress_output;
+        static unsigned long debug_count;
+        #ifdef DEBUG_SINGLE_STEP
+        static bool free_run=false;
+        #else
+        static bool free_run=true;
+        #endif
+        if( suppress_output && free_run )
         {
-            free_run = false;
-            suppress_output = false;
-            printf("\n");
-        }
-        else
-        {
-            tracef_count++;
-            return;
-        }
-    }
-    printf( "%lu> ", tracef_count );
-    tracef_count++;
-    std::string s = show_node();
-    printf("%s ",s.c_str() );
-    int size = (int)strlen(fmt) * 3;   // guess at size
-    std::string str;
-    va_list ap;
-    for(;;)
-    {
-        str.resize(size);
-        va_start(ap, fmt);
-        int n = vsnprintf((char *)str.data(), size, fmt, ap);
-        va_end(ap);
-        if( n>-1 && n<size )    // are we done yet?
-        {
-            str.resize(n);
-            break;
-        }
-        if( n > size )  // Needed size returned
-            size = n + 1;   // For null char
-        else
-            size *= 4;      // Guess at a larger size
-    }
-    printf("%s",str.c_str() );
-    std::string x2 = show_ply_chains( true );
-    printf( "%s", x2.c_str() );
-    printf( "\n" );
-    static uint8_t target_ply;
-    #ifdef DEBUG_SINGLE_STEP
-    if( free_run )
-    {
-        if( (tracef_count-1) == debug_count )
-            free_run = false;
-        else if( z.NPLY==target_ply && target_ply!=0 )
-        {
-            target_ply = 0;
-            free_run = false;
-        }
-    }
-    if( !free_run )
-    {
-        printf( "q,d,r,[+/-]n,pn (quit,debug,run to end,goto n,goto ply, [append v for verbose goto])>" );
-        char buf[80];
-        buf[0] = '\0';
-        fgets( buf, sizeof(buf)-2, stdin );
-        if( buf[0]=='q' || buf[0]=='Q' )
-        {
-            exit(0);
-            return;
-        }
-        if( buf[0]=='r' || buf[0]=='R' )
-        {
-            free_run = true;
-            return;
-        }
-        if( buf[0]=='d' || buf[0]=='D' )
-        {
-            #ifdef _DEBUG
-            __debugbreak();
-            #else
-            printf("Sorry, step to debugger in debug builds only\n");
-            #endif
-            return;
-        }
-        const char *txt = buf;
-        if( buf[0]=='+' || buf[0]=='-' || (buf[0]=='p'||buf[0]=='P') )
-            txt++;
-        std::string nbr(txt);
-        size_t len = nbr.length();
-        if( len>0 && nbr[len-1]=='\n' )
-            nbr = nbr.substr(0,len-1);
-        unsigned long n = (unsigned long)atoll(nbr.c_str());
-        if( n > 0 )
-        {
-            free_run = true;
-            bool verbose = (len>1 && nbr[len-2]=='v');
-            suppress_output = !verbose;
-            if( buf[0]=='p' || buf[0]=='P' )
-                target_ply = (uint8_t)n;
+            if( tracef_count == debug_count )
+            {
+                free_run = false;
+                suppress_output = false;
+                printf("\n");
+            }
             else
             {
-                if( buf[0] == '+' )
-                    debug_count = tracef_count+n-1;
-                else if( buf[0] == '-' )
-                    debug_count = tracef_count-n-1;
+                tracef_count++;
+                return;
+            }
+        }
+        printf( "%lu> ", tracef_count );
+        tracef_count++;
+        std::string s = show_node();
+        printf("%s ",s.c_str() );
+        int size = (int)strlen(fmt) * 3;   // guess at size
+        std::string str;
+        va_list ap;
+        for(;;)
+        {
+            str.resize(size);
+            va_start(ap, fmt);
+            int n = vsnprintf((char *)str.data(), size, fmt, ap);
+            va_end(ap);
+            if( n>-1 && n<size )    // are we done yet?
+            {
+                str.resize(n);
+                break;
+            }
+            if( n > size )  // Needed size returned
+                size = n + 1;   // For null char
+            else
+                size *= 4;      // Guess at a larger size
+        }
+        printf("%s",str.c_str() );
+        std::string x2 = show_ply_chains( true );
+        printf( "%s", x2.c_str() );
+        printf( "\n" );
+        static uint8_t target_ply;
+        #ifdef DEBUG_SINGLE_STEP
+        if( free_run )
+        {
+            if( (tracef_count-1) == debug_count )
+                free_run = false;
+            else if( z.NPLY==target_ply && target_ply!=0 )
+            {
+                target_ply = 0;
+                free_run = false;
+            }
+        }
+        if( !free_run )
+        {
+            printf( "q,d,t,r,[+/-]n[v],pn (quit,debug,toggle,run to end,goto n[verbose],goto ply)>" );
+            char buf[80];
+            buf[0] = '\0';
+            fgets( buf, sizeof(buf)-2, stdin );
+            if( buf[0]=='q' || buf[0]=='Q' )
+            {
+                exit(0);
+                return;
+            }
+            if( buf[0]=='r' || buf[0]=='R' )
+            {
+                free_run = true;
+                return;
+            }
+            if( buf[0]=='d' || buf[0]=='D' )
+            {
+                #ifdef _DEBUG
+                __debugbreak();
+                #else
+                printf("Sorry, step to debugger in debug builds only\n");
+                #endif
+                return;
+            }
+            if( buf[0]=='t' || buf[0]=='T' )
+            {
+                gbl_show_centipawns = !gbl_show_centipawns;
+                tracef_count--;
+                keep_going = true;
+                printf("Toggle score type, from now on %s\n",
+                    gbl_show_centipawns? "display centipawns"
+                                       : "byte scores 1-255, 128 neutral, 0 is sentinel" );
+            }
+            const char *txt = buf;
+            if( buf[0]=='+' || buf[0]=='-' || (buf[0]=='p'||buf[0]=='P') )
+                txt++;
+            std::string nbr(txt);
+            size_t len = nbr.length();
+            if( len>0 && nbr[len-1]=='\n' )
+                nbr = nbr.substr(0,len-1);
+            unsigned long n = (unsigned long)atoll(nbr.c_str());
+            if( n > 0 )
+            {
+                free_run = true;
+                bool verbose = (len>1 && nbr[len-2]=='v');
+                suppress_output = !verbose;
+                if( buf[0]=='p' || buf[0]=='P' )
+                    target_ply = (uint8_t)n;
                 else
-                    debug_count = n;
-                if( debug_count < tracef_count )
                 {
-                    restart_test = true;
-                    suppress_output = true;
-                    printf( "Test will continue until end then restart to simulate going backwards...\n" );
+                    if( buf[0] == '+' )
+                        debug_count = tracef_count+n-1;
+                    else if( buf[0] == '-' )
+                        debug_count = tracef_count-n-1;
+                    else
+                        debug_count = n;
+                    if( debug_count < tracef_count )
+                    {
+                        restart_test = true;
+                        suppress_output = true;
+                        printf( "Test will continue until end then restart to simulate going backwards...\n" );
+                    }
                 }
             }
         }
+        #endif
     }
-    #endif
 }
 #endif
 
@@ -359,13 +373,12 @@ std::string to_algebraic( int sq )
     return ret;
 }
 
-std::string score_txt(int val)
+std::string score_txt( int val )
 {
-    #ifdef DEBUG_WIKIPEDIA_EXECUTION
-    return val==0 ? "-" : util::sprintf( "%.1f", (val-128)/8.0 );            
-    #else
-    return util::sprintf( "%u", val );            
-    #endif
+    if( gbl_show_centipawns )
+        return val==0 ? "-" : util::sprintf( "%.1f", (val-128)/8.0 );            
+    else
+        return util::sprintf( "%u", val );            
 }
 
 std::string show_ply_chains( bool show_score )
