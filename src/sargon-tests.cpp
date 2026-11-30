@@ -1097,6 +1097,10 @@ static TEST extra_tests2[]=
           / |   / | #   |   |   / #  |   |  # #  #        / |   / | #   |   |   / #  |   |  # #  #
  4       5  6  7  4  5  3   6  6  9  7   5  9  8  6     a5 b6 a5 b6 b5 a6  a5 a5 b6 a6  a5  a6 b6 a6
 
+                            ^                                               ^
+                            |                                               |
+                            PV score = 600 centipawns                       PV = Nc3 a6 Rb1 a5
+
 */
 #ifdef DEBUG_WIKIPEDIA_EXECUTION
 static TEST wikipedia_test[] =
@@ -1269,9 +1273,6 @@ bool sargon_guided_test( const TEST *pt, const char **guide, int test_nbr, int n
 bool sargon_undocumented_dev_test()
 {
     bool ok=true;
-    thc::ChessPosition cp;
-    PV pv;
-    std::string terse;
     #ifdef DEBUG_NORMAL_EXECUTION
     printf( "Mate tests\n" );
     ok = ok && sargon_position_test_array( mate_tests, nbrof(mate_tests), true );
@@ -1279,6 +1280,11 @@ bool sargon_undocumented_dev_test()
     ok = ok && sargon_position_test_array( extra_tests1, nbrof(extra_tests1), true );
     printf( "Secondary test positions in Zargon development\n" );
     ok = ok && sargon_position_test_array( extra_tests2, nbrof(extra_tests2), true );
+    #endif
+
+    #ifdef DEBUG_WIKIPEDIA_EXECUTION
+    printf( "Wikipedia Alpha-Beta example test\n" );
+    ok = ok && sargon_position_test_array( wikipedia_test, 1, true );
     #endif
 
     #ifdef DEBUG_GUIDED_EXECUTION
@@ -1289,10 +1295,6 @@ bool sargon_undocumented_dev_test()
     ok = ok && sargon_guided_test( &ply2_guided_move_test, ply2_guided_move_test_moves, 1, 1, true );
     #endif
 
-    #ifdef DEBUG_WIKIPEDIA_EXECUTION
-    printf( "Wikipedia Alpha-Beta example test\n" );
-    ok = ok && sargon_position_test_array( wikipedia_test, 1, true );
-    #endif
     return ok;
 }
 
