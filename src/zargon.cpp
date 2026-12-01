@@ -3950,6 +3950,542 @@ allocate two plies to each mating score because White moves don't
 compete against Black moves in minimax calculations so the same mating
 score doesn't create a conflict.
 
+Wikipedia Alpha-Beta Example Complete Trace
+===========================================
+
+I have belated decided to include a complete debug trace of the example
+found in the Wikipedia article about the Alpha-Beta algorithm. I got
+this working quite early in the Zargon development, but recently
+(relatively to the time I wrote these words) I introduced the toggle
+command to tracing so that we can see floating point pawn scores (as
+well as Sargon unsigned 8 bit scores) in the traces. This new feature
+means the debug shows Zargon executing this example rather nicely.
+
+An important Sargon optimisation I have not mentioned at all to date
+shows up in several places in this trace. Each entry in the ply score
+table is calculated by scanning all moves at each ply for the best
+scoring move. You might expect a routine comparison to the 'best so
+far' score with the 'best so far' score being updated each time a
+better move is found. And you would be right. From our pseudo code;
+
+Else if score is better than score in current score ply table
+    Update score ply table
+
+What I haven't mentioned to date is the initial value of the best
+score to date. It is not necessarily the obvious score of 0 (with
+bigger_is_better convention). Instead it is current score two ply
+higher (the nearest higher ply of the same colour). The idea is
+that there is no point in finding worse scoring moves at lower
+ply than moves we have already found at higher ply - they are
+never going to 'win' the minimax competition.
+
+An interesting example occurs on the Nf3 a6 Na3 a5 leg of the
+example. Don't worry about the absurd moves and scores, we are
+mapping the Wikipedia example onto the chess opening position,
+and scoring the first move sequences generated with the Wikipedia
+example scores. The relevant section is right at the end starting at
+line 78;
+
+78> Nf3 a6 Na3 Descending, initialise ply 4 score with ply 2 score -
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  MLPTRJ->Na3(0.0)
+
+79> Nf3 a6 Na3 a5 Leaf node, score_smaller_is_better=5.0
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+80> Nf3 a6 Na3 a5 refutes Nf3 a6 Na3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=5.0, Nc3 a6 Rb1 is ply above=6.0)
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+81> Nf3 a6 Na3 a5 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+82> Nf3 a6 Na3 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  MLPTRJ->Na3(0.0)
+
+83> Nf3 a6 refutes Nf3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=6.0, Nc3 is ply above=6.0)
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+84> Nf3 a6 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+Ply 3 (white) gets initialised with Ply 1 (white's) current
+score, which is 6.0 because Nc3 is the best move found so far
+at Ply 1. At ply 4 we see Nf3 a6 Na3 a5 scoring 5.0 and Zargon
+deciding that Nf3 a6 Na3 is therefore refuted by Nc3 a6 Rb1
+which scored 6.0 at ply 3 (see line 80). Under normal
+circumstances without the two ply away initialisation under
+discussion here we would only expect alpha beta to refute
+Nf3 a6 Na3 by an alternative move after Nf3 a6 but no such
+alternatives have even been considered yet.
+
+In line 80 I am a little worried that although in this example
+"Nc3 a6 Rb1 is ply above=6.0" is basically true and correct,
+will my trace code always present the right series of moves in
+circumstances like this. Maybe I need to have another stage
+of buffered move sequence strings per ply backing up ply table
+values that are initialised like this. I tried to make such a
+thing work bug couldn't (I git stashed it).
+
+After Nf3 a6 there are no other options than Nf3 a6 Na3 so
+6.0 bubbles up to be the score for Nf3 a6 and so Nf3 a6
+goes on to refute Nf3 by alpha beta (line 83).
+
+                             SCORE                                           MOVES
+
+ 0 MAX->                       6                                          (Nc3 is best)
+                             _/|\_                                           _/|\_
+                         ___/  |  \___                                   ___/  |  \___
+                    ____/      |      \____                         ____/      |      \____
+                   /           |           \                       /           |           \
+ 1 MIN->          3            6            5                    Na3          Nc3          Nf3
+                 / \           |\          /#                    / \           |\          /#
+                /   \          | \        / #                   /   \          | \        / #
+ 2 MAX->       5     3         6  7      5  8                 a6    a5        a6 a5     a6  a5
+              / \     \       / \  \     |  ##                / \     \       / \  \     |  ##
+             /   \     \     /   \  \    |  # #              /   \     \     /   \  \    |  # #
+ 3 MIN->    5     4     3   6     6  7   5  8  6           Rb1   Nf3   Rb1 Rb1  Nf3 Rb1 Na3 Na3 Nc3
+           /|    /|#    |   |    /#  |   |  ##  #          /|    /|#    |   |    /#  |   |  ##  #
+          / |   / | #   |   |   / #  |   |  # #  #        / |   / | #   |   |   / #  |   |  # #  #
+ 4       5  6  7  4  5  3   6  6  9  7   5  9  8  6     a5 b6 a5 b6 b5 a4  a5 a5 b6 a4  a5  a4 b6 a4
+
+                            ^                                               ^
+                            |                                               |
+                            PV score = 600 centipawns                       PV = Nc3 a6 Rb1 a5
+
+1> Na3 Descending, initialise ply 2 score with ply 0 score -
+1: [-]  MLPTRJ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+
+2> Na3 a6 Descending, initialise ply 3 score with ply 1 score -
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+3> Na3 a6 Rb1 Descending, initialise ply 4 score with ply 2 score -
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+4> Na3 a6 Rb1 a5 Leaf node, score_smaller_is_better=5.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(5.0) b6(-)
+
+5> Na3 a6 Rb1 a5 does not refute Na3 a6 Rb1 by Alpha-beta cutoff, no alternative to Na3 a6 Rb1 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(5.0) b6(-)
+
+6> Na3 a6 Rb1 a5 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=5.0, score_bigger_is_better=-5.0, ply score=-)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(5.0) b6(-)
+
+7> Na3 a6 Rb1 a5 SCORE updated, score_bigger_is_better=-5.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-5.0]  MLPTRJ->a5(5.0) b6(-)
+
+8> Na3 a6 Rb1 b6 Leaf node, score_smaller_is_better=6.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-5.0]  a5(5.0) MLPTRJ->b6(6.0)
+
+9> Na3 a6 Rb1 b6 does not refute Na3 a6 Rb1 by Alpha-beta cutoff, no alternative to Na3 a6 Rb1 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-5.0]  a5(5.0) MLPTRJ->b6(6.0)
+
+10> Na3 a6 Rb1 b6 is the best move if score_bigger_is_better > ply score: NO (score_smaller_is_better=6.0, score_bigger_is_better=-6.0, ply score=-5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-5.0]  a5(5.0) MLPTRJ->b6(6.0)
+
+11> Na3 a6 Rb1 b6 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  ->Rb1(0.0) Nf3(0.0)
+4u: [-5.0]  a5(5.0) MLPTRJ->b6(6.0)
+
+12> Na3 a6 Rb1 does not refute Na3 a6 by Alpha-beta cutoff, no alternative to Na3 a6 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+13> Na3 a6 Rb1 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=-5.0, score_bigger_is_better=5.0, ply score=-)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+14> Na3 a6 Rb1 SCORE updated, score_bigger_is_better=5.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+15> Na3 a6 Nf3 Descending, initialise ply 4 score with ply 2 score -
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) MLPTRJ->Nf3(0.0)
+
+16> Na3 a6 Nf3 a5 Leaf node, score_smaller_is_better=7.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(7.0) b6(-) b5(-)
+
+17> Na3 a6 Nf3 a5 does not refute Na3 a6 Nf3 Alpha-beta cutoff, score_smaller_is_better<=ply above: NO (score_smaller_is_better=7.0, Na3 a6 Rb1 is ply above=5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(7.0) b6(-) b5(-)
+
+18> Na3 a6 Nf3 a5 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=7.0, score_bigger_is_better=-7.0, ply score=-)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(7.0) b6(-) b5(-)
+
+19> Na3 a6 Nf3 a5 SCORE updated, score_bigger_is_better=-7.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-7.0]  MLPTRJ->a5(7.0) b6(-) b5(-)
+
+20> Na3 a6 Nf3 b6 Leaf node, score_smaller_is_better=4.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-7.0]  a5(7.0) MLPTRJ->b6(4.0) b5(-)
+
+21> Na3 a6 Nf3 b6 refutes Na3 a6 Nf3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=4.0, Na3 a6 Rb1 is ply above=5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-7.0]  a5(7.0) MLPTRJ->b6(4.0) b5(-)
+
+22> Na3 a6 Nf3 b6 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-7.0]  a5(7.0) MLPTRJ->b6(4.0) b5(-)
+
+23> Na3 a6 Nf3 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [5.0]  Rb1(0.0) MLPTRJ->Nf3(0.0)
+
+24> Na3 a6 does not refute Na3 by Alpha-beta cutoff, no alternative to Na3 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+25> Na3 a6 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=5.0, score_bigger_is_better=-5.0, ply score=-)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+26> Na3 a6 SCORE updated, score_bigger_is_better=-5.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  MLPTRJ->a6(0.0) a5(0.0)
+
+27> Na3 a5 Descending, initialise ply 3 score with ply 1 score -
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+28> Na3 a5 Rb1 Descending, initialise ply 4 score with ply 2 score -5.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0)
+
+29> Na3 a5 Rb1 a4 Leaf node, score_smaller_is_better=3.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  ->Rb1(0.0)
+4u: [-5.0]  MLPTRJ->a4(3.0)
+
+30> Na3 a5 Rb1 a4 does not refute Na3 a5 Rb1 by Alpha-beta cutoff, no alternative to Na3 a5 Rb1 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  ->Rb1(0.0)
+4u: [-5.0]  MLPTRJ->a4(3.0)
+
+31> Na3 a5 Rb1 a4 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=3.0, score_bigger_is_better=-3.0, ply score=-5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  ->Rb1(0.0)
+4u: [-5.0]  MLPTRJ->a4(3.0)
+
+32> Na3 a5 Rb1 a4 SCORE updated, score_bigger_is_better=-3.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  ->Rb1(0.0)
+4u: [-3.0]  MLPTRJ->a4(3.0)
+
+33> Na3 a5 Rb1 a4 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  ->Rb1(0.0)
+4u: [-3.0]  MLPTRJ->a4(3.0)
+
+34> Na3 a5 Rb1 does not refute Na3 a5 Alpha-beta cutoff, score_smaller_is_better<=ply above: NO (score_smaller_is_better=-3.0, Na3 a6 is ply above=-5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0)
+
+35> Na3 a5 Rb1 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=-3.0, score_bigger_is_better=3.0, ply score=-)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [-]  MLPTRJ->Rb1(0.0)
+
+36> Na3 a5 Rb1 SCORE updated, score_bigger_is_better=3.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0)
+
+37> Na3 a5 Rb1 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0)
+
+38> Na3 a5 does not refute Na3 by Alpha-beta cutoff, no alternative to Na3 yet
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+39> Na3 a5 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=3.0, score_bigger_is_better=-3.0, ply score=-5.0)
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-5.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+40> Na3 a5 SCORE updated, score_bigger_is_better=-3.0
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-3.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+41> Na3 a5 ASCEND()
+1: [-]  ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+2: [-3.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+42> Na3 Alpha-beta dummy check, never cuts off at ply 1
+1: [-]  MLPTRJ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+
+43> Na3 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=-3.0, score_bigger_is_better=3.0, ply score=-)
+1: [-]  MLPTRJ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+
+44> Na3 SCORE updated, score_bigger_is_better=3.0
+1: [3.0]  MLPTRJ->Na3(0.0) Nc3(0.0) Nf3(0.0)
+
+45> Nc3 Descending, initialise ply 2 score with ply 0 score -
+1: [3.0]  BESTM->Na3(0.0) MLPTRJ->Nc3(0.0) Nf3(0.0)
+
+46> Nc3 a6 Descending, initialise ply 3 score with ply 1 score 3.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+47> Nc3 a6 Rb1 Descending, initialise ply 4 score with ply 2 score -
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+48> Nc3 a6 Rb1 a5 Leaf node, score_smaller_is_better=6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0)
+
+49> Nc3 a6 Rb1 a5 does not refute Nc3 a6 Rb1 Alpha-beta cutoff, score_smaller_is_better<=ply above: NO (score_smaller_is_better=6.0, Na3 a5 Rb1 is ply above=3.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0)
+
+50> Nc3 a6 Rb1 a5 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=6.0, score_bigger_is_better=-6.0, ply score=-)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  ->Rb1(0.0) Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0)
+
+51> Nc3 a6 Rb1 a5 SCORE updated, score_bigger_is_better=-6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  ->Rb1(0.0) Nf3(0.0)
+4u: [-6.0]  MLPTRJ->a5(6.0)
+
+52> Nc3 a6 Rb1 a5 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  ->Rb1(0.0) Nf3(0.0)
+4u: [-6.0]  MLPTRJ->a5(6.0)
+
+53> Nc3 a6 Rb1 does not refute Nc3 a6 by Alpha-beta cutoff, no alternative to Nc3 a6 yet
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+54> Nc3 a6 Rb1 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=-6.0, score_bigger_is_better=6.0, ply score=3.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+55> Nc3 a6 Rb1 SCORE updated, score_bigger_is_better=6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  MLPTRJ->Rb1(0.0) Nf3(0.0)
+
+56> Nc3 a6 Nf3 Descending, initialise ply 4 score with ply 2 score -
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  Rb1(0.0) MLPTRJ->Nf3(0.0)
+
+57> Nc3 a6 Nf3 a5 Leaf node, score_smaller_is_better=6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0) b6(-)
+
+58> Nc3 a6 Nf3 a5 refutes Nc3 a6 Nf3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=6.0, Nc3 a6 Rb1 is ply above=6.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0) b6(-)
+
+59> Nc3 a6 Nf3 a5 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  Rb1(0.0) ->Nf3(0.0)
+4u: [-]  MLPTRJ->a5(6.0) b6(-)
+
+60> Nc3 a6 Nf3 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  Rb1(0.0) MLPTRJ->Nf3(0.0)
+
+61> Nc3 a6 does not refute Nc3 Alpha-beta cutoff, score_smaller_is_better<=ply above: NO (score_smaller_is_better=6.0, Na3 is ply above=3.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+62> Nc3 a6 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=6.0, score_bigger_is_better=-6.0, ply score=-)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+63> Nc3 a6 SCORE updated, score_bigger_is_better=-6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  MLPTRJ->a6(0.0) a5(0.0)
+
+64> Nc3 a5 Descending, initialise ply 3 score with ply 1 score 3.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+65> Nc3 a5 Rb1 Descending, initialise ply 4 score with ply 2 score -6.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0)
+
+66> Nc3 a5 Rb1 a4 Leaf node, score_smaller_is_better=7.0
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  ->Rb1(0.0)
+4u: [-6.0]  MLPTRJ->a4(7.0)
+
+67> Nc3 a5 Rb1 a4 does not refute Nc3 a5 Rb1 Alpha-beta cutoff, score_smaller_is_better<=ply above: NO (score_smaller_is_better=7.0, Nc3 a6 Rb1 is ply above=3.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  ->Rb1(0.0)
+4u: [-6.0]  MLPTRJ->a4(7.0)
+
+68> Nc3 a5 Rb1 a4 is the best move if score_bigger_is_better > ply score: NO (score_smaller_is_better=7.0, score_bigger_is_better=-7.0, ply score=-6.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  ->Rb1(0.0)
+4u: [-6.0]  MLPTRJ->a4(7.0)
+
+69> Nc3 a5 Rb1 a4 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  ->Rb1(0.0)
+4u: [-6.0]  MLPTRJ->a4(7.0)
+
+70> Nc3 a5 Rb1 refutes Nc3 a5 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=-6.0, Nc3 a6 is ply above=-6.0)
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0)
+
+71> Nc3 a5 Rb1 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) ->a5(0.0)
+3: [3.0]  MLPTRJ->Rb1(0.0)
+
+72> Nc3 a5 ASCEND()
+1: [3.0]  BESTM->Na3(0.0) ->Nc3(0.0) Nf3(0.0)
+2: [-6.0]  a6(0.0) MLPTRJ->a5(0.0)
+
+73> Nc3 Alpha-beta dummy check, never cuts off at ply 1
+1: [3.0]  BESTM->Na3(0.0) MLPTRJ->Nc3(0.0) Nf3(0.0)
+
+74> Nc3 is the best move if score_bigger_is_better > ply score: YES (score_smaller_is_better=-6.0, score_bigger_is_better=6.0, ply score=3.0)
+1: [3.0]  BESTM->Na3(0.0) MLPTRJ->Nc3(0.0) Nf3(0.0)
+
+75> Nc3 SCORE updated, score_bigger_is_better=6.0
+1: [6.0]  BESTM->Na3(0.0) MLPTRJ->Nc3(0.0) Nf3(0.0)
+
+76> Nf3 Descending, initialise ply 2 score with ply 0 score -
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) MLPTRJ->Nf3(0.0)
+
+77> Nf3 a6 Descending, initialise ply 3 score with ply 1 score 6.0
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+78> Nf3 a6 Na3 Descending, initialise ply 4 score with ply 2 score -
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  MLPTRJ->Na3(0.0)
+
+79> Nf3 a6 Na3 a5 Leaf node, score_smaller_is_better=5.0
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+80> Nf3 a6 Na3 a5 refutes Nf3 a6 Na3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=5.0, Nc3 a6 Rb1 is ply above=6.0)
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+81> Nf3 a6 Na3 a5 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  ->Na3(0.0)
+4u: [-]  MLPTRJ->a5(5.0)
+
+82> Nf3 a6 Na3 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  ->a6(0.0) a5(0.0)
+3: [6.0]  MLPTRJ->Na3(0.0)
+
+83> Nf3 a6 refutes Nf3 Alpha-beta cutoff, score_smaller_is_better<=ply above: YES (score_smaller_is_better=6.0, Nc3 is ply above=6.0)
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+84> Nf3 a6 ASCEND()
+1: [6.0]  Na3(0.0) BESTM->Nc3(0.0) ->Nf3(0.0)
+2: [-]  MLPTRJ->a6(0.0) a5(0.0)
+
+
 Working Examples of POINTS() Calculation
 ========================================
 
