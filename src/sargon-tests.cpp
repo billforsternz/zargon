@@ -1122,6 +1122,7 @@ static TEST wikipedia_test[] =
 // Guided (allow a subset of moves) tests
 //=======================================
 
+#ifdef DEBUG_GUIDED_EXECUTION
 // Knight can capture P,R,Q or B (original order)
 //                    Q,R,B,P    (after SORTM())
 static TEST ply2_guided_move_test =
@@ -1268,6 +1269,7 @@ bool sargon_guided_test( const TEST *pt, const char **guide, int test_nbr, int n
         ok = false;
     return ok;
 }
+#endif
 
 // Undocumented (developer) tests
 bool sargon_undocumented_dev_test()

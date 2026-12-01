@@ -11,11 +11,80 @@
 #include "sargon-interface.h"
 #include "zargon.h"
 
+//
+// Most things in this file can be excluded by conditional compilation.
+// Put things that are impossible or uncomfortable to exclude here at
+// the top
+//
+
+// Misc
 static thc::ChessPosition start_position;
 static std::string show_node();
+static bool restart_test;
+static unsigned long tracef_count = 1;
 
 // Reference Sargon data structure
 static Zargon &z = gbl_zargon;
+
+// Register the start position of a test
+void callback_start_position_register( const thc::ChessPosition &cp )
+{
+    start_position = cp;
+}
+
+// Restart developer/undocumented test
+bool callback_restart_test()
+{
+    bool yes_restart = restart_test;
+    restart_test = false;
+    if( yes_restart )
+    {
+        tracef_count = 1;
+    }
+    return yes_restart;
+}
+
+// Guided move specific stuff
+#ifdef DEBUG_GUIDED_EXECUTION
+static std::vector<std::string> guide_moves;
+
+void callback_guide_moves_register( std::string guide )
+{
+    guide_moves.push_back(guide);
+}
+
+void callback_guide_moves_clear()
+{
+    guide_moves.clear();
+}
+#endif
+
+// logf()   - show miscellaneous details
+#ifdef DEBUG_KEEP_LOGF
+void logf( const char *fmt, ... )
+{
+    int size = (int)strlen(fmt) * 3;   // guess at size
+    std::string str;
+    va_list ap;
+    for(;;)
+    {
+        str.resize(size);
+        va_start(ap, fmt);
+        int n = vsnprintf((char *)str.data(), size, fmt, ap);
+        va_end(ap);
+        if( n>-1 && n<size )    // are we done yet?
+        {
+            str.resize(n);
+            break;
+        }
+        if( n > size )  // Needed size returned
+            size = n + 1;   // For null char
+        else
+            size *= 4;      // Guess at a larger size
+    }
+    printf( "%s", str.c_str() );
+}
+#endif
 
 // Sargon function names
 #ifdef DEBUG_FUNC_CALLBACKS
@@ -53,6 +122,8 @@ const char *lookup[] =
 };
 
 // For guided tests using function callbacks
+static int admove_count = 0;
+static int admove_limit = 2;
 void    callback_genmov();
 uint8_t callback_points( bool &early_exit );
 void    callback_admove( bool &early_exit );
@@ -97,41 +168,10 @@ void function_in_out::log( FUNC_ENUM fe, bool in, bool insist )
 }
 #endif
 
-static int admove_count = 0;
-static int admove_limit = 2;
-static bool gbl_show_float_pawns = false;
-static std::vector<std::string> guide_moves;
-
-void callback_start_position_register( const thc::ChessPosition &cp )
-{
-    start_position = cp;
-}
-
-void callback_guide_moves_register( std::string guide )
-{
-    guide_moves.push_back(guide);
-}
-
-void callback_guide_moves_clear()
-{
-    guide_moves.clear();
-}
-
-static bool restart_test;
-static unsigned long tracef_count = 1;
-bool callback_restart_test()
-{
-    bool yes_restart = restart_test;
-    restart_test = false;
-    if( yes_restart )
-    {
-        tracef_count = 1;
-    }
-    return yes_restart;
-}
-
 // tracef() - show progress of chess algorithm
 #ifdef DEBUG_KEEP_TRACEF
+static bool gbl_show_float_pawns = false;
+static std::string show_node();
 void tracef( const char *fmt, ... )
 {
     bool keep_going = true; // menu item toggle forces a repeat
@@ -267,33 +307,6 @@ void tracef( const char *fmt, ... )
         #endif
     }
 }
-#endif
-
-// logf()   - show miscellaneous details
-#ifdef DEBUG_KEEP_LOGF
-void logf( const char *fmt, ... )
-{
-    int size = (int)strlen(fmt) * 3;   // guess at size
-    std::string str;
-    va_list ap;
-    for(;;)
-    {
-        str.resize(size);
-        va_start(ap, fmt);
-        int n = vsnprintf((char *)str.data(), size, fmt, ap);
-        va_end(ap);
-        if( n>-1 && n<size )    // are we done yet?
-        {
-            str.resize(n);
-            break;
-        }
-        if( n > size )  // Needed size returned
-            size = n + 1;   // For null char
-        else
-            size *= 4;      // Guess at a larger size
-    }
-    printf( "%s", str.c_str() );
-}
 
 static std::string score_table_entry[ MAX_DEPTH + ALLOCATION_PADDING ];
 
@@ -331,8 +344,6 @@ void trace_alpha_beta( uint8_t score_smaller_is_better, uint8_t table_bigger_is_
         }
     }
 }
-
-#endif
 
 static std::string show_node()
 {
@@ -488,6 +499,7 @@ std::string show_ply_chains( bool show_score )
     }
     return s;
 }
+#endif
 
 #ifdef DEBUG_FUNC_CALLBACKS
 //
