@@ -99,7 +99,7 @@ void function_in_out::log( FUNC_ENUM fe, bool in, bool insist )
 
 static int admove_count = 0;
 static int admove_limit = 2;
-static bool gbl_show_centipawns = false;
+static bool gbl_show_float_pawns = false;
 static std::vector<std::string> guide_moves;
 
 void callback_start_position_register( const thc::ChessPosition &cp )
@@ -225,12 +225,12 @@ void tracef( const char *fmt, ... )
             }
             if( buf[0]=='t' || buf[0]=='T' )
             {
-                gbl_show_centipawns = !gbl_show_centipawns;
+                gbl_show_float_pawns = !gbl_show_float_pawns;
                 tracef_count--;
                 keep_going = true;
-                printf("Toggle score type, from now on %s\n",
-                    gbl_show_centipawns? "display centipawns"
-                                       : "byte scores 1-255, 128 neutral, 0 is sentinel" );
+            printf("Toggle score type, from now on %s\n",
+                gbl_show_float_pawns? "display float score in pawns, '-' is sentinel"
+                                    : "byte scores 1-255, 128 neutral, 0 is sentinel" );
             }
             const char *txt = buf;
             if( buf[0]=='+' || buf[0]=='-' || (buf[0]=='p'||buf[0]=='P') )
@@ -375,7 +375,7 @@ std::string to_algebraic( int sq )
 
 std::string score_txt( int val )
 {
-    if( gbl_show_centipawns )
+    if( gbl_show_float_pawns )
         return val==0 ? "-" : util::sprintf( "%.1f", (val-128)/8.0 );            
     else
         return util::sprintf( "%u", val );            
