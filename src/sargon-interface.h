@@ -16,7 +16,7 @@
 #include "sargon-pv.h"
 #include "zargon.h"
 #include "thc.h"
-#define VERSION "1978 V1.01b 64bit"
+#define VERSION "1978 V1.01c 64bit"
 #define ENGINE_NAME "Sargon"
 
 // Read a square value out of Sargon
@@ -50,6 +50,4 @@ std::string algebraic( unsigned int sq );
 // Run Sargon move calculation
 void sargon_run_engine( const thc::ChessPosition &cp, int plymax, PV &pv, bool avoid_book );
 
-// Show Sargon data struture
-void sargon_show();
 #endif // SARGON_INTERFACE_H_INCLUDED
