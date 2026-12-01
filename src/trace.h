@@ -17,7 +17,7 @@
 //  DEBUG_GUIDED_EXECUTION and DEBUG_WIKIPEDIA_EXECUTION)
 //#define DEBUG_FUNC_LOG                // Log Sargon function entry and exit
 //#define DEBUG_GUIDED_EXECUTION        // Guided examples with limited number of moves
-#define DEBUG_WIKIPEDIA_EXECUTION     // Wikipedia alpha-beta example
+//#define DEBUG_WIKIPEDIA_EXECUTION     // Wikipedia alpha-beta example
 
 // Determine whether execution is altered
 #define DEBUG_NORMAL_EXECUTION          // Unaltered Sargon core
