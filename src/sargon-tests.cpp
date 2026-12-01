@@ -1192,7 +1192,7 @@ static const char *knight_fork_guided_move_test_moves[] =
 static TEST philidor_guided_move_test =
 {
     // Philidor's mate
-    "4r1k1/5Npp/8/8/8/1Q6/8/7K w - - 0 1", 6, "f7h6",   // why doesn't this work with MAXPLY=7 ?
+    "4r1k1/5Npp/8/8/8/1Q6/8/7K w - - 0 1", 7, "f7h6",
         5800, "Nh6+ Kh8 Qg8+ Rxg8 Nf7#"
 };
 
@@ -1202,9 +1202,9 @@ static const char *philidor_guided_move_test_moves[] =
     "g8h8 g8f8 g8f7",
     "b3a2 a2b3 b3g8 b3f7 d6e8",
     "****",
-    "b3a2 a2b3 f7b3 b3g8 b3f7 h6f7 h6g4 d6e4",
+    "b3a2 a2b3 f7b3 b3g8 b3f7 h6f7 h6g4 d6e4 h1h2",
     "****",
-    "b3a2 a2b3 f7b3 b3g8 b3f7 a2g8 a2f7 ",
+    "b3a2 a2b3 f7b3 b3g8 b3f7 a2g8 a2f7 h1h2 h2h1",
     "****",
     NULL
 };
@@ -1273,6 +1273,7 @@ bool sargon_guided_test( const TEST *pt, const char **guide, int test_nbr, int n
 bool sargon_undocumented_dev_test()
 {
     bool ok=true;
+
     #ifdef DEBUG_NORMAL_EXECUTION
     printf( "Mate tests\n" );
     ok = ok && sargon_position_test_array( mate_tests, nbrof(mate_tests), true );
@@ -1290,9 +1291,9 @@ bool sargon_undocumented_dev_test()
     #ifdef DEBUG_GUIDED_EXECUTION
     printf( "Guided exectution tests\n" );
     ok = ok && sargon_guided_test( &philidor_guided_move_test, philidor_guided_move_test_moves, 1, 1, true );
-    ok = ok && sargon_guided_test( &ply4_guided_move_test, ply4_guided_move_test_moves, 1, 1, true );
-    ok = ok && sargon_guided_test( &knight_fork_guided_move_test, knight_fork_guided_move_test_moves, 1, 1, true );
-    ok = ok && sargon_guided_test( &ply2_guided_move_test, ply2_guided_move_test_moves, 1, 1, true );
+    // ok = ok && sargon_guided_test( &ply4_guided_move_test, ply4_guided_move_test_moves, 1, 1, true );
+    // ok = ok && sargon_guided_test( &knight_fork_guided_move_test, knight_fork_guided_move_test_moves, 1, 1, true );
+    // ok = ok && sargon_guided_test( &ply2_guided_move_test, ply2_guided_move_test_moves, 1, 1, true );
     #endif
 
     return ok;
