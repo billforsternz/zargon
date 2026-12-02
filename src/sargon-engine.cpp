@@ -30,12 +30,12 @@
 
 #include "util.h"
 #include "thc.h"
+#include "zargon.hpp"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
-#include "zargon.h"
-#include "zargon_functions.h"
 
 // Sargon data structure
+Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Measure elapsed time, nodes    

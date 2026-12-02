@@ -18,12 +18,12 @@
 #include "util.h"
 #include "thc.h"
 #include "main.h"
+#include "zargon.hpp"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
-#include "zargon.h"
-#include "zargon_functions.h"
 
 // Sargon data structure
+extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Individual tests
@@ -296,7 +296,7 @@ bool sargon_whole_game_tests( bool quiet, int comprehensive )
             z.PLYMAX = plymax;
             if( regenerate_position )
                 sargon_import_position(cr);
-            CPTRMV();
+            z.CPTRMV();
             thc::ChessRules cr_after;
             sargon_export_position(cr_after);
             std::string terse = sargon_export_best_move();
@@ -449,7 +449,7 @@ bool sargon_timed_game_test( bool quiet, int nbr_iterations, bool dummy )
                     ok = sargon_play_move(mv);
                 else
                 {
-                    CPTRMV();
+                    z.CPTRMV();
                     std::string terse = sargon_export_best_move();
                     ok = mv.TerseIn( &cr, terse.c_str() );
                 }

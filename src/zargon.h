@@ -1,3 +1,5 @@
+// For now this file has been obsoleted by the consolidated approach
+//  of zargon.hpp
 //
 //  Declarations for zargon.cpp, including data layout
 //

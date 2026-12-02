@@ -11,6 +11,9 @@
 // See the section "How Sargon Works" at the bottom of this
 // file to understand how Sargon calculates chess moves.
 
+// For now this file has been obsoleted by the consolidated approach
+//  of zargon.hpp
+
 #include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>

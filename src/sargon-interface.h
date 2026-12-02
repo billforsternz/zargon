@@ -13,9 +13,9 @@
 #define SARGON_INTERFACE_H_INCLUDED
   
 #include <string>
-#include "sargon-pv.h"
-#include "zargon.h"
 #include "thc.h"
+#include "zargon.hpp"
+#include "sargon-pv.h"
 #define VERSION "1978 V1.01c 64bit"
 #define ENGINE_NAME "Sargon"
 

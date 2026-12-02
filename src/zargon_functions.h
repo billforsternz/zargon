@@ -1,4 +1,7 @@
 //
+// For now this file has been obsoleted by the consolidated approach
+//  of zargon.hpp
+//
 // The original Sargon functions
 //
 

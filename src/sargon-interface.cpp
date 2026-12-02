@@ -13,11 +13,11 @@
 #include <vector>
 #include "util.h"
 #include "thc.h"
+#include "zargon.hpp"
 #include "sargon-interface.h"
-#include "zargon.h"
-#include "zargon_functions.h"
 
-// Sargon data
+// Sargon data structure
+extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Write chess position into Sargon (inner-most part)
@@ -286,7 +286,7 @@ bool sargon_play_move( thc::Move &mv )
     uint8_t from = sargon_import_square(mv.src);
     uint8_t to   = sargon_import_square(mv.dst);
     z.NPLY = 0;
-    ok = VALMOV( from, to );
+    ok = z.VALMOV( from, to );
 
     // Restore COLOR and KOLOR
     z.KOLOR = kolor;
@@ -655,7 +655,7 @@ static void sargon_import_position_inner( const thc::ChessPosition &cp )
         }
     }
     memcpy( &z.BOARDA[0], board_position, sizeof(board_position) );
-    ROYALT();
+    z.ROYALT();
 }
 
 // Run Sargon move calculation
@@ -671,7 +671,7 @@ void sargon_run_engine( const thc::ChessPosition &cp, int plymax, PV &pv, bool a
     sargon_pv_clear( cp );
     sargon_import_position( cp, avoid_book );
     z.KOLOR = z.COLOR;  // Set KOLOR (Sargon's colour) to COLOR (side to move)
-    CPTRMV();
+    z.CPTRMV();
     pv = sargon_pv_get(); // only update if CPTRMV completes (engine uses longjmp to abort if timeout)
 }
 

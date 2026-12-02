@@ -9,8 +9,8 @@
 
 // Some different use/testing scenarios (pick one only)
 #define SCENARIO_PRODUCTION
-// #define SCENARIO_BASIC_DEBUGGING
-// #define SCENARIO_SINGLE_STEPPING
+//#define SCENARIO_BASIC_DEBUGGING
+//#define SCENARIO_SINGLE_STEPPING
 
 // Most testing doesn't need special conditional compilation, but
 //  we do have the following (pick zero or more, but only one of
@@ -55,6 +55,24 @@
 #define DEBUG_KEEP_LOGF
 #define DEBUG_SINGLE_STEP
 #endif
+
+// True if main_tests() running, false if main_uci() running
+extern bool zargon_tests;
+
+// True if minimax and documentation tests
+// False if UCI or performance tests
+//  so false if maximum performance required,
+extern bool zargon_executable_documentation;
+
+// Individual callback functions
+void callback_ldar( uint8_t &out_random_number );
+void callback_yes_best_move();
+void callback_after_points( uint8_t &points );
+void callback_test_alpha_beta_cutoff( uint8_t score_smaller_is_better, const uint8_t *p );
+void callback_is_this_best_move( uint8_t score_bigger_is_better, const uint8_t *p );
+
+// UCI needs only a small subset of the callbacks
+void callback_uci_after_points();
 
 // Sargon functions enumeration
 enum FUNC_ENUM

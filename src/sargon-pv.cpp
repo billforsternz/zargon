@@ -13,12 +13,12 @@
 #include <vector>
 #include "util.h"
 #include "thc.h"
+#include "zargon.hpp"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
-#include "zargon.h"
-#include "zargon_functions.h"
 
 // Sargon data structure
+extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // A move in Sargon's evaluation graph, in this program a move that is marked as
@@ -335,7 +335,7 @@ PV sargon_pv_get()
         points -= 128;              // signed bigger is better for the side that played first
         if( !pv_base_position.WhiteToPlay() )
             points = 0-points;      // signed bigger is better for White
-        int base_points = 4*LIMIT(29,z.MV0) + LIMIT(6,z.BC0);   // base bigger is better for White
+        int base_points = 4*z.LIMIT(29,z.MV0) + z.LIMIT(6,z.BC0);   // base bigger is better for White
         points += base_points;
 #else
 
@@ -361,7 +361,7 @@ PV sargon_pv_get()
         z.BC0 = 0;
 
         // Calculate points
-        points = POINTS();      // 2-254, unsigned smaller_is better for last side to move in leaf position
+        points = z.POINTS();      // 2-254, unsigned smaller_is better for last side to move in leaf position
         points -= 128;          // signed smaller_is better for last side to move in leaf position
         if( white_last )
             points = 0-points;   // signed bigger_is_better for white  

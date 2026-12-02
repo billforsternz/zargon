@@ -7,9 +7,9 @@
 #include <vector>
 #include <stdarg.h>  // For va_start, etc.
 #include "util.h"
+#include "zargon.hpp"
 #include "trace.h"
 #include "sargon-interface.h"
-#include "zargon.h"
 
 //
 // Most things in this file can be excluded by conditional compilation.
@@ -23,7 +23,8 @@ static std::string show_node();
 static bool restart_test;
 static unsigned long tracef_count = 1;
 
-// Reference Sargon data structure
+// Sargon data structure
+extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Register the start position of a test
