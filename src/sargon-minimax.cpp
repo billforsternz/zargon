@@ -17,13 +17,13 @@
 #include <algorithm>
 #include "util.h"
 #include "thc.h"
+#include "zargon.hpp"
 #include "main.h"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
-#include "zargon.h"
-#include "zargon_functions.h"
 
 // Sargon data structure
+extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Entry points
@@ -325,7 +325,13 @@ static std::string pv_algorithm_txt =
 "Fortunately none of this is effected in the slightest by Alpha-Beta\n"
 "optimisation, which just filters out nodes that were never going to be\n"
 "part of the PV anyway.\n"
-"\n";
+"\n"
+"Addendum: Zargon\n"
+"Everything prior to here was inherited directly from the companion\n"
+"Sargon-x86 project. The newer Zargon C++ project has many benefits by\n"
+"comparison, including improved tools for understanding Alpha-Beta. It\n"
+"also has an improved PV algorithm that calculates the same PV without\n"
+"the need for potentially unbounded storage.\n";
 
 // Calculate a short string key to represent the moves played
 //  eg 1. a4-a5 h6-h5 2. a5-a6 => "AHA"
