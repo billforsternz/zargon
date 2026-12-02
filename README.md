@@ -6,18 +6,23 @@ published by Hayden in 1978 presents the source code to the classic
 early chess program Sargon in Z80 assembly language. This is my *SECOND* project
 to bring the code presented in the book back to life in the modern era.
 
-I haven't finished this second project yet, so for now I will refer you
-to [my first Sargon project](https://github.com/billforsternz/retro-sargon). Having
-said that....
+My First Sargon Project
+=======================
 
-Preliminary Information about Zargon
-====================================
+One of my Covid years projects was [my first Sargon project](https://github.com/billforsternz/retro-sargon).
+This was a significant effort and was pretty successful, but I have now taken
+things to a whole new level...
 
-(This is a bit out of date - Zargon is now Sargon translated to more or less
-idiomatic C (with a little bit of C++) and is performing really well. Sadly
-I can't quite finish it off and tie a bow around it at the moment and I have
-other things to do in April. It's in a very usable state though, check the
-commit history)
+AI Statement
+============
+
+I might be the only programmer working on old games and retro projects who has
+yet to discover AI. As I write these words on December 2nd 2026, I have not used
+AI at all for either of my Sargon projects. Probably a mistake, I could presumably
+have made much faster progress if I had!
+
+Zargon
+======
 
 For my first Sargon 1978 project I translated the original Sargon Z80 assembly to x86 assembly.
 This was pretty successful, and ultimately produced a fun, fully working Sargon 1978 UCI engine
@@ -33,33 +38,82 @@ There are several motivations behind Zargon;
 - 32 bit x86 assembly is a dead end. Even 64 bit x64 bit is increasingly looking like
 a second class citizen in an ARM dominated world. By using C I can make Sargon 1978
 available to anybody who's interested on any computer.
-- I remain fascinated by the Spracklen's code, but I still don't *really* understand
-it. It seems to me if I have a C version, even a slightly weird C version (check out
-the zargon.cpp excerpt below - it is a bit weird) I will have a good chance of
-understanding it and making it understandable, by progressively converting it to
-idiomatic, well commented C, one function at a time.
+- I was fascinated by the Spracklen's code, but I still did't *really* understand
+it until I had translated it completely to idiomatic C/C++ code and pulled it apart
+and fully instrumented it with Zargon.
 - Paradoxically it's faster. Although assembler -> assembler sounds like the route to
 ultimate performance, the x86 assembler from my first project was undeniably a bit
 clunky. The Intel processors it runs on have millions of transistors, and the code
 I asked them to run was kind of like getting them to run like a speeded up 1970s
 CPU with thousands of transistors. A C version plus a modern compiler removes the
-handcuffs and lets Sargon fly. Initially when I got Zargon to work (that's right,
-it is working) it was simply a line by line translation, and it was slower than
-Sargon-x86, as I expected. But not that much slower. And rewriting a few functions
-in the hot path (PATH, ATTACK, ATKSAV, PNCK) has already got Zargon running twice
-as fast as Sargon-x86.
-- Maybe it can be *much* faster. I don't know much about modern engine programming.
+handcuffs and lets Sargon fly. Initially when I got Zargon to work it was simply a
+line by line translation, and it was slower than Sargon-x86, as I expected. But not
+that much slower. And rewriting a few functions in the hot path (PATH, ATTACK,
+ATKSAV, PNCK) has got Zargon running twice as fast as Sargon-x86. Completing Zargon
+by translating every Sargon function to idiomatic C++ has got Zargon running three
+times as fast as Sargon.
+- *Future?*. Maybe it can be *much* faster. I don't know much about modern engine programming.
 But I do know that they use transposition tables and that this technique alone can
 speed them by orders of magnitude. Ultimately I hope to bring tranposition tables
 to Zargon and generate the exact same moves as Sargon-x86 millions of times faster
 than the original rather than just tens of thousands of times faster. It's possible
-I'm a fool.
-- Maybe with all other goals met it might be interesting to try and make a stronger
+I'm a fool. (For now I briefly tried experiments along this line with only very limited success).
+- *Future?*. Maybe with all other goals met it might be interesting to try and make a stronger
 version of the engine.
 
-This is an extract from zargon.cpp, it includes numbered lines from the original Z80 code
-on the right as comments. I hand converted it to statements that C can deal with given
-a bunch of suitable macros. Please feel free to dig into the code for more information.
+Current Status
+==============
+
+I have spent a long time polishing this project and bringing it up to what I consider
+to be a publishable standard, fit to sit alongside Sargon-x86.  I am confident it's
+now fully ready. It does everything Sargon-x86 did and more, and it's much much
+faster. By getting rid of the reliance on 32 bit x86 assembly language it's a much
+more accessible project for further tinkering by other hobbyists.
+
+There is now (at least one) Github release available right here, and you can download
+Zargon in Windows .exe form and start playing with it immediately. Not only is it a
+UCI chess engine that should work in any chess GUI, it has a workable console interface
+so you can play chess with it standalone, something like the original Sargon interface
+from 1978, with a few modern refinements (like proper SAN chess notation, and the ability
+to save games).
+
+Zargon runs exactly the same algorithm as Sargon, generating exactly the same moves,
+but even faster than before (3 times faster than Sargon-x86). Actually there is one
+exception to that, during the translation to C++ process I found and fixed a fairly
+significant bug in the original Z80 Sargon code. I have tagged this bug with the
+text ATKSAV_BUG if you are interested in investigating within the Git history. I
+will write more about this in the future.
+
+Development Process
+===================
+
+I started out by building a kind of Z80 virtual machine in C and translating the
+Sargon Z80 code line by line to run in that context. I was able to verify and debug
+it by keeping it in strict binary byte by byte sync with Sargon-x86. Once I had all
+the Sargon code running on the Z80 virtual machine, I started translating to idiomatic
+C++, function by function (I retained the original Sargon function names). Eventually
+I was able to throw off the shackles of the virtual machine and work in normal C++
+with no trace of Z80 artifacts. At that point I developed a trace and debug facility
+that let me single step through the key steps of the chess algorithm and finally
+understand exactly how Sargon works. I've documented my new understanding extensively
+at the bottom of src/zargon.hpp. By the way, if you take a look at that file you might
+immediately notice its family resemblence to the original Sargon source code.
+
+Sometimes I talk about C++ and sometimes about C. Strictly speaking I am using C++
+although I use a small subset of that very big language, basically C plus some
+ergonomic quality of life improvements. Very late in the process I decided to
+merge zargon.cpp (very C like) and zargon.h into a single zargon.hpp. This actually
+makes the family resemblance to the original Sargon source code greater, data and
+code all in one place. It makes it harder for me to argue the code is basically C
+rather than C++ though, as the code now manifests as inline methods of a Zargon class!
+
+In the first, provisional, version of this README I reproduced a paragraph of source
+code to show the first stage of conversion to C++. I will retain it here because it
+is interesting I think, although the Zargon code looks nothing like that now;
+
+This is an early extract from zargon.cpp (now zargon.hpp), it includes numbered lines
+from the original Z80 code on the right as comments. I hand converted it to statements
+that C can deal with given a bunch of suitable macros. Please feel free to dig into the code for more information.
 The [Commit history](https://github.com/billforsternz/zargon/commits/main/) might also
 be of interest.
 
@@ -112,10 +166,34 @@ GM10:   LD      (a,val(M1));            //  Fetch current board position   //085
 }                                                                          //0864:
 </code></pre>
 
-At the moment I have Zargon running nicely, twice as fast as the original Sargon-x86.
-I only have it running in the context of the test harness from the original project
-(same test harness code, same test results). I have also built a zargon-uci-engine
-and confirmed it plays the same moves (at the same depth) as sargon-x86.
+Compatibility with Sargon-x86
+=============================
+
+Zargon is very much compatible with my earlier Sargon-x86 project. The scaffolding
+around the Spracklen's inner core is retained (and enhanced) to provide test
+harnesses and a UCI engine. A console interface for standalone operation is new. I have
+used the same test suite I used to get Sargon-x86 running, although this time I
+have merged everything into one executable rather than having separate UCI engine
+and test parts.
+
+How to Use Zargon
+=================
+
+Windows users can download the .exe from the github release page and they're ready
+to go. Run it from the command line with -? to see how to run tests. Probably more
+to the point is running it as a UCI engine within a chess GUI or running with
+no command line options to run the console. Enter moves with SAN notation, or
+enter a FEN chess position then the 'go' command starts a game. There is a menu
+of other useful commands, I like 'big' to improve the graphics (you need to be able
+to grow your console to 50 x 132 or so).
+
+Non Windows users will need to build from source. I'm sorry I don't have a build
+procedure in place for you (there is a Windows Visual Studio 2022 project file
+for Windows developers), but simply grabbing the src directory and compiling
+all the .cpp files (except zargon.cpp, obsolete in the presence of zargon.hpp)
+with g++ should work. Something like;
+
+g++ main.cpp sargon-engine.cpp sargon-interface.cpp sargon-minimax.cpp sargon-pv.cpp sargon-tests.cpp thc.cpp trace.cpp util.cpp
 
 Acknowledgment of Original Authorship
 =====================================
