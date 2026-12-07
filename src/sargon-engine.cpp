@@ -31,6 +31,7 @@
 #include "util.h"
 #include "thc.h"
 #include "zargon.hpp"
+#include "main.h"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
 

@@ -15,6 +15,7 @@
 #include <vector>
 #include <map>
 #include <algorithm>
+
 #include "util.h"
 #include "thc.h"
 #include "zargon.hpp"
@@ -23,7 +24,6 @@
 #include "sargon-pv.h"
 
 // Sargon data structure
-extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Entry points

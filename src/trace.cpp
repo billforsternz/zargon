@@ -8,6 +8,7 @@
 #include <stdarg.h>  // For va_start, etc.
 #include "util.h"
 #include "zargon.hpp"
+#include "main.h"
 #include "trace.h"
 #include "sargon-interface.h"
 
@@ -24,7 +25,6 @@ static bool restart_test;
 static unsigned long tracef_count = 1;
 
 // Sargon data structure
-extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Register the start position of a test

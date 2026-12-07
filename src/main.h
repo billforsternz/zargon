@@ -12,8 +12,10 @@
 #ifndef MAIN_H_INCLUDED
 #define MAIN_H_INCLUDED
 #include <stdint.h>
+#include "zargon.hpp"
 #include "trace.h"
 
+extern Zargon gbl_zargon;
 extern int main( int argc, const char *argv[] );
 extern int main_uci( int argc, const char *argv[] );
 extern int main_tests( int argc, const char *argv[] );

@@ -11,14 +11,15 @@
 
 #include <string>
 #include <vector>
+
 #include "util.h"
 #include "thc.h"
 #include "zargon.hpp"
+#include "main.h"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
 
 // Sargon data structure
-extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // A move in Sargon's evaluation graph, in this program a move that is marked as

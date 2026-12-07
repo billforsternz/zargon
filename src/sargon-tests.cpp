@@ -15,15 +15,15 @@
 #include <vector>
 #include <algorithm>
 #include <chrono>
+
 #include "util.h"
 #include "thc.h"
-#include "main.h"
 #include "zargon.hpp"
+#include "main.h"
 #include "sargon-interface.h"
 #include "sargon-pv.h"
 
 // Sargon data structure
-extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Individual tests

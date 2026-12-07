@@ -11,13 +11,14 @@
 
 #include <string>
 #include <vector>
+
 #include "util.h"
 #include "thc.h"
 #include "zargon.hpp"
+#include "main.h"
 #include "sargon-interface.h"
 
 // Sargon data structure
-extern Zargon gbl_zargon;
 static Zargon &z = gbl_zargon;
 
 // Write chess position into Sargon (inner-most part)
