@@ -16,7 +16,7 @@
 #include "thc.h"
 #include "zargon.hpp"
 #include "sargon-pv.h"
-#define VERSION "1978 V1.01c 64bit"
+#define VERSION "1978 V1.01d 64bit"
 #define ENGINE_NAME "Sargon"
 
 // Read a square value out of Sargon

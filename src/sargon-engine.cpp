@@ -52,6 +52,7 @@ static int the_level=6;
 static bool gbl_interactive=true;
 static bool gbl_orientation;
 static bool gbl_big_graphics;
+static bool gbl_axes;
 
 // The current 'Master' postion
 static thc::ChessRules the_position;
@@ -566,6 +567,10 @@ static bool process( const std::string &s, bool first )
         {
             gbl_big_graphics = false;
         }
+        else if( cmd=="axes" )
+        {
+            gbl_axes = !gbl_axes;
+        }
         else if( cmd=="show" )
         {
             ; // just redraw
@@ -641,7 +646,10 @@ static bool process( const std::string &s, bool first )
         else
         {
             bool help_screen = first || show_help || the_game.size()==0;
-            std::string s = interactive_screen( help_screen, gbl_big_graphics ? nbr_lines_big : nbr_lines  );
+            int nbr_lines_now = gbl_big_graphics ? nbr_lines_big : nbr_lines;
+            if( gbl_axes )
+                nbr_lines_now++;
+            std::string s = interactive_screen( help_screen, nbr_lines_now );
             fprintf( stderr, "%s\ncmd>", s.c_str() );
         }
         fflush( stderr );
@@ -706,7 +714,7 @@ static std::string interactive_screen( bool help_screen, int nbr_lines )
             {
                 right_txt = " small ;small graphics ";
             }
-            ret += util::sprintf( "\n%s  %s",
+            ret += util::sprintf( "\n%s %s",
                 s.c_str(), right_txt );
         }
     }
@@ -816,6 +824,14 @@ static std::string ascii_board( thc::ChessPosition const &cp, bool big )
         bool dark = (rank=='7'||rank=='5'||rank=='3'||rank=='1');
         for( int row=0; row<nrows_per_rank; row++ )
         {
+            if( gbl_axes )
+            {
+                char rank_label = rank;
+                if( gbl_orientation )
+                    rank_label = '8' - (rank-'1');
+                s += (row==nrows_per_rank/2) ? rank_label : ' ';
+                s += ' ';
+            }
             for( int file='a'; file<='h'; file++ )
             {
                 char piece = *(p + (file-'a'));
@@ -848,6 +864,21 @@ static std::string ascii_board( thc::ChessPosition const &cp, bool big )
                 dark = !dark;
             }
         }
+    }
+    if( gbl_axes )
+    {
+        s += "  ";
+        for( int file='a'; file<='h'; file++ )
+        {
+            char file_label = file;
+            if( gbl_orientation )
+                file_label = 'h' - (file-'a');
+            for( int i=0; i<ncols_per_file; i++ )
+            {
+                s += (i==ncols_per_file/2) ? file_label : ' ';
+            }
+        }
+        s += '\n';
     }
     return s;
 }
