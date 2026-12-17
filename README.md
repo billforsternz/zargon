@@ -198,7 +198,14 @@ g++ main.cpp sargon-engine.cpp sargon-interface.cpp sargon-minimax.cpp sargon-pv
 Acknowledgment of Original Authorship
 =====================================
 
-(This is the same concluding paragraph I have in my original Sargon project)
+I am very happy to report that on 17th December 2026 I received written
+permission from Kathleen and Dan Spracklen to reproduce their Sargon
+code in my projects.
+
+When I first started work on Sargon I tried and failed to make contact with
+the Spracklens to ask for permission. Thanks to John Calhoun for helping make
+contact now. The following paragraph was my original statement on program ownership,
+before I received permission from the Spracklens;
 
 I acknowledge the ownership of legendary programmers Dan and Kathe
 Spracklen. When I started on my first Sargon project I added that if they contact me
